@@ -110,7 +110,10 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 	// leave the modal and its search does nothing. These load them inside the modal instead.
 	var bindPickerFilters = function() {
 		var reload = function(from, url) {
-			$(from).closest('.modal-file').find('div.box').first().load(url);
+			$(from).closest('.modal-file').find('div.box').first().load(url, function() {
+				// An empty result shows EE's upload box, which only draws itself when told to
+				FileField.renderFields(this);
+			});
 		};
 		$('.modal-file')
 			.on('click', '.filter-search-bar a[href]', function(e) {
