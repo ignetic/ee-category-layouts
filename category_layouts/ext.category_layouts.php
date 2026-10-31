@@ -226,9 +226,9 @@ class Category_layouts_ext {
 
 			if ($results->num_rows() > 0)
 			{
-				$settings = (!empty($results->row('settings')) ? unserialize($results->row('settings')) : array());
+				$settings = (!empty($results->row('settings')) ? unserialize($results->row('settings'), array('allowed_classes' => FALSE)) : array());
 
-				if (isset($settings['image_max_width']))
+				if (isset($settings['image_max_width']) && preg_match('/^\d+(\.\d+)?(px|%|em|rem|vw|vh)?$/', $settings['image_max_width']))
 				{
 					$image_max_width = $settings['image_max_width'];
 					if (is_numeric($settings['image_max_width']))
@@ -348,13 +348,13 @@ class Category_layouts_ext {
 
 			if ($results->num_rows() > 0)
 			{
-				$settings = ( ! empty($results->row('settings')) ? unserialize($results->row('settings')) : array());
+				$settings = ( ! empty($results->row('settings')) ? unserialize($results->row('settings'), array('allowed_classes' => FALSE)) : array());
 				$layouts = ( ! empty($results->row('layout')) ? json_decode($results->row('layout')) : array());
 				$layouts_js = $results->row('layout');
 			}
 		}
 
-		$layouts_js = str_replace("'", "\'", $layouts_js);
+		$layouts_js = json_encode((string) $layouts_js, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 		
 
 		// Editors
@@ -427,7 +427,7 @@ class Category_layouts_ext {
 		$js_vars['columns'] = intval($columns);
 		$js_vars['layouts_url'] = $layouts_url;
 		$js_vars['group_id'] = $group_id;
-		$js_vars['layout_style'] = (isset($settings['layout_style']) ? $settings['layout_style'] : '');
+		$js_vars['layout_style'] = (isset($settings['layout_style']) ? preg_replace('/[^\w -]/', '', $settings['layout_style']) : '');
 
 		if ($this->EE3)
 		{

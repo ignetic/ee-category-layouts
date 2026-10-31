@@ -5,7 +5,7 @@ if (/\/cp\/channels\/cat\/(edit-cat|create-cat)\//.test(window.location.href))
 {	
 
 	var layouts = {};
-	var json_layouts = '<?= $layouts_js ?>';
+	var json_layouts = <?= $layouts_js ?>;
 	var columns = '<?= $columns ?>';
 	var group_id = '<?= $group_id ?>';
 	var ee_version = '<?= $ee_version ?>';

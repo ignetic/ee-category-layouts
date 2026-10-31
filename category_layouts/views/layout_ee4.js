@@ -5,7 +5,7 @@ if (/\/cp\/categories\/(edit|create)\//.test(window.location.href))
 {
 
 	var layouts = {};
-	var json_layouts = '<?= $layouts_js ?>';
+	var json_layouts = <?= $layouts_js ?>;
 	var columns = '<?= $columns ?>';
 	var group_id = '<?= $group_id ?>';
 	var layout_style = '<?= $layout_style ?>';

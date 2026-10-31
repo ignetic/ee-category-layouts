@@ -91,3 +91,7 @@ The available field types are:
 - Quick edit on the category list: category images, with thumbnails and EE's file picker
 - Quick edit: dropdown (select) fields
 - Quick edit saves check permissions, the field's group and the file; values can be cleared; failures are shown
+
+1.9.1
+- Layout pages check category edit permission; saving and removing respect the site
+- Settings and layouts are validated and escaped before reaching CSS and scripts

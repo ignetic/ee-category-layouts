@@ -58,7 +58,16 @@ class Category_layouts_mcp {
 	 */
 	public function index()
 	{
+		if ( ! $this->hasPermission('can_edit_categories'))
+		{
+			show_error(lang('unauthorized_access'), 403);
+		}
+
 		$group_id = ee()->input->get('group_id');
+		if ( ! ctype_digit((string) $group_id))
+		{
+			$group_id = FALSE;
+		}
 		
 		$vars['base_url'] = $this->_base_url;
 		$vars['form_url'] = $this->_form_url.AMP.'method=save_settings'.AMP.'group_id='.$group_id;
@@ -246,11 +255,16 @@ class Category_layouts_mcp {
 	 */
 	public function remove()
 	{
+		if ( ! $this->hasPermission('can_edit_categories'))
+		{
+			show_error(lang('unauthorized_access'), 403);
+		}
+
 		$group_id = ee()->input->post('content_id');
 		
-		if ($group_id)
+		if (ctype_digit((string) $group_id))
 		{
-			ee()->db->delete($this->module_name, array('group_id' => $group_id));
+			ee()->db->delete($this->module_name, array('group_id' => $group_id, 'site_id' => $this->site_id));
 		}
 		
 		ee()->functions->redirect($this->_base_url.AMP.'group_id='.$group_id);
@@ -281,6 +295,7 @@ class Category_layouts_mcp {
 		{
 			ee()->db->where('group_id', $group_id);
 		}
+		ee()->db->where('site_id', $this->site_id);
 		$result = ee()->db->get($this->module_name);
 		
 		$module_settings = array();
@@ -290,7 +305,7 @@ class Category_layouts_mcp {
 			$module_settings['site_id'] = $result->row('site_id');
 			$module_settings['group_id'] = $result->row('group_id');
 			$module_settings['layout'] = json_decode($result->row('layout'));
-			$module_settings['settings'] = unserialize($result->row('settings'));
+			$module_settings['settings'] = unserialize($result->row('settings'), array('allowed_classes' => FALSE));
 		}
 
 		$this->settings = array_merge($this->default_settings, $module_settings);
@@ -309,6 +324,11 @@ class Category_layouts_mcp {
 	 */
     function save_settings($data=array(), $redirect=TRUE)
     {
+		if ( ! $this->hasPermission('can_edit_categories'))
+		{
+			show_error(lang('unauthorized_access'), 403);
+		}
+
 		if (!empty($data))
 		{
 			$settings = $data;
@@ -328,8 +348,20 @@ class Category_layouts_mcp {
 		$layout = ee()->input->post('layout');
 		$settings = ee()->input->post('settings');
 
+		if ( ! ctype_digit((string) $group_id))
+		{
+			show_error(lang('unauthorized_access'));
+		}
+
+		// The layout is stored as JSON and read back into the editor's script
+		if ($layout !== '' && json_decode($layout) === NULL)
+		{
+			$layout = '';
+		}
+
 		$cat_groups = ee()->db
 			->where('group_id', $group_id)
+			->where('site_id', $this->site_id)
 			->get('category_groups');
 
 		if ($cat_groups->num_rows() == 0)
@@ -355,6 +387,7 @@ class Category_layouts_mcp {
 
 		$results = ee()->db
 			->where('group_id', $group_id)
+			->where('site_id', $this->site_id)
 			->get($this->module_name);
 
 		if ($results->num_rows() > 0)
