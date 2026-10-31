@@ -33,7 +33,7 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 	// Narrow screens: the controls drop onto their own line under the category's name
 	$('head').append('<style>@media (max-width: 900px) {'
 		+ '.js-nestable-categories .list-item:has(> .cat-input) { flex-wrap: wrap; }'
-		+ '.js-nestable-categories .list-item > .cat-input { order: 10; flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 0; padding-left: 8px; }'
+		+ '.js-nestable-categories .list-item > .cat-input { order: 10; flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin: 8px 0 0; padding-left: 8px; }'
 		+ '.js-nestable-categories .list-item > .cat-input input[type="text"], .js-nestable-categories .list-item > .cat-input select { flex: 1 1 140px; min-width: 0; }'
 		+ '}</style>');
 
@@ -106,12 +106,36 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 		return loaded.promise();
 	};
 
+	// EE's picker.js still looks for the old .filter-bar (as of EE 7.5.28), so its filters would
+	// leave the modal and its search does nothing. These load them inside the modal instead.
+	var bindPickerFilters = function() {
+		var reload = function(from, url) {
+			$(from).closest('.modal-file').find('div.box').first().load(url);
+		};
+		$('.modal-file')
+			.on('click', '.filter-search-bar a[href]', function(e) {
+				var url = $(this).attr('href');
+				if (url && url !== '#') {
+					e.preventDefault();
+					reload(this, url);
+				}
+			})
+			.on('submit', 'form', function(e) {
+				var $filters = $('.filter-search-bar :input[name]', this);
+				if ($filters.filter('[name="filter_by_keyword"]').length) {
+					e.preventDefault();
+					reload(this, $(this).attr('action') + '&' + $filters.serialize());
+				}
+			});
+	};
+
 	var pickerReady = null;
 	var loadPicker = function() {
 		pickerReady = pickerReady || $.getJSON(layouts_url + '/file_picker').then(function(picker) {
 			if (!$('.modal-file').length) {
 				$('body').append(picker.modal);
 			}
+			bindPickerFilters();
 			$.extend(true, EE, picker.globals);
 			// In order: each script relies on the one before
 			return picker.scripts.reduce(function(chain, src) {
