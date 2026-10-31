@@ -100,7 +100,7 @@ class Category_layouts_ext {
 		{
 			return FALSE;
 		}
-		
+
 		if (version_compare($current, '1.4.2', '<'))
 		{
 			ee()->db->insert('extensions', array(
@@ -113,7 +113,7 @@ class Category_layouts_ext {
 				'enabled'  => 'y'
 			));
 		}
-		
+
 		// Update version
 		ee()->db->update('extensions', array('version' => $this->version), array('class' => __CLASS__));
 	}
@@ -168,9 +168,9 @@ class Category_layouts_ext {
 				$_SESSION['category_layouts']['group_id'] = $segments['group_id'];
 				$_SESSION['category_layouts']['uri'] = $segments['uri'];
 			}
-			
-			session_write_close();
-			
+
+//			session_write_close();
+
 		}
 
 		return;
@@ -186,17 +186,17 @@ class Category_layouts_ext {
 	public function cp_css_end()
 	{
 		$data = '';
-		
+
 		if (ee()->extensions->last_call !== FALSE)
 		{
 			$data = ee()->extensions->last_call;
 		}
-		
+
 		if (session_id() == '')
 		{ 
 			session_start(); 
 		}
-		
+
 		$group_id = FALSE;
 		$uri = FALSE;
 
@@ -206,8 +206,8 @@ class Category_layouts_ext {
 			$group_id = (isset($_SESSION['category_layouts']['group_id']) ? $_SESSION['category_layouts']['group_id'] : FALSE);
 			$uri = (isset($_SESSION['category_layouts']['uri']) ? $_SESSION['category_layouts']['uri'] : FALSE);
 		}
-		
-		session_write_close();
+
+//		session_write_close();
 
 		if ( ! $group_id)
 		{
@@ -215,7 +215,7 @@ class Category_layouts_ext {
 		}
 
 		$settings = array();
-		
+
 		if (ee()->db->table_exists($this->module_name) && $group_id)
 		{
 			$results = ee()->db
@@ -227,7 +227,7 @@ class Category_layouts_ext {
 			if ($results->num_rows() > 0)
 			{
 				$settings = (!empty($results->row('settings')) ? unserialize($results->row('settings')) : array());
-				
+
 				if (isset($settings['image_max_width']))
 				{
 					$image_max_width = $settings['image_max_width'];
@@ -241,20 +241,28 @@ class Category_layouts_ext {
 				}
 			}
 		}
-		
+
 		// EE6
-		if (defined('APP_VER') && version_compare(APP_VER, '6.0.0', '>=')) 
+
+		$rte_path = PATH_THEMES_GLOBAL_ASSET . 'javascript/' . PATH_JS . '/fields/rte/';
+
+		if (is_file($rte_path . 'redactor/redactor.min.css')) 
 		{
-			$data .= file_get_contents( URL_THEMES_GLOBAL_ASSET . 'javascript/' . PATH_JS . '/fields/rte/redactor/redactor.min.css');
+			$data .= file_get_contents( $rte_path . 'redactor/redactor.min.css' );
 		}
-		
+
+		if (is_file($rte_path . 'redactorx/redactor.min.css')) 
+		{
+			$data .= file_get_contents( $rte_path . 'redactorx/redactor.min.css' );
+		}
+
 		$data .= ee()->load->view('layout.css', array(), TRUE);
-		
+
 		return $data;
 	}
 
-	
-	
+
+
 	/**
 	 * Hook: cp_js_end
 	 *
@@ -263,6 +271,7 @@ class Category_layouts_ext {
 	 */
 	public function cp_js_end()
 	{
+
 		$data = '';
 
 		if (session_id() == '')
@@ -278,15 +287,15 @@ class Category_layouts_ext {
 		$group_id = FALSE;
 		$uri = FALSE;
 
-		// Get group id from session then unset it so that it does't apply to other pages
+		// Get group id from session then unset it so that it doesn't apply to other pages
 		if (isset($_SESSION['category_layouts']))
 		{
 			$group_id = (isset($_SESSION['category_layouts']['group_id']) ? $_SESSION['category_layouts']['group_id'] : FALSE);
 			$uri = (isset($_SESSION['category_layouts']['uri']) ? $_SESSION['category_layouts']['uri'] : FALSE);
 			unset($_SESSION['category_layouts']);
 		}
-		
-		session_write_close();
+
+//		session_write_close();
 
 		if ( ! $group_id && ! $this->EE3)
 		{
@@ -294,11 +303,12 @@ class Category_layouts_ext {
 		}
 
 		// Detect if we are on the right page
-		$uri_segments = array_pad(explode('/', $uri), 5, 0);
+//		$uri_segments = array_pad(explode('/', $uri), 5, 0);
 		$layouts_url = ee('CP/URL', 'addons/settings/'.$this->module_name); 
-		
+
 		$js_vars['layouts_url'] = $layouts_url;
 		$js_vars['ee_version'] = (int)APP_VER;
+		$js_vars['group_id'] = $group_id;
 
 		if ($segments = $this->get_segments($uri))
 		{
@@ -307,15 +317,15 @@ class Category_layouts_ext {
 			{
 				$js_menus = 'menus_ee3.js';
 			}
-			
+
 			$data .= ee()->load->view($js_menus, $js_vars, TRUE);
-		
+
 			if ( ! $segments['in_editor'])
 			{
 				return $data;
 			}
 		}
-	
+
 		if ( ! is_numeric($group_id))
 		{
 			return $data;
@@ -359,19 +369,19 @@ class Category_layouts_ext {
 			$cat_editor = explode(':', $settings['cat_editor']);
 			$editor = $cat_editor[0];
 			$config_id = isset($cat_editor[1]) ? $cat_editor[1] : FALSE;
-			
+
 			// RTE
 			if ($editor == 'rte' && $rteInstalled)
 			{
 				$rte_fields['cat_description'] = $config_id;
-			}	
-			
+			}
+
 			// Wygwam
 			if ($editor == 'wygwam' && $wygwamInstalled)
 			{
 				$wygwam_fields['cat_description'] = $config_id;
 			}
-			
+
 		}
 
 		// Get editor configs
@@ -390,20 +400,20 @@ class Category_layouts_ext {
 								$edit_field = explode(':', $field->element);
 								$editor = $edit_field[0];
 								$config_id = (isset($edit_field[1]) ? $edit_field[1] : FALSE);
-								
+
 								$field_id = 'field_id_'.$field->id;
-								
+
 								// RTE
 								if (($editor == 'rte' || $editor == 'editor') && $rteInstalled)
 								{
 									$rte_fields[$field_id] = $config_id;
 								}	
-								
+
 								// Wygwam
 								if ($editor == 'wygwam' && $wygwamInstalled)
 								{
 									$wygwam_fields[$field_id] = $config_id;
-								}								
+								}
 							}
 						}
 					}
@@ -411,14 +421,14 @@ class Category_layouts_ext {
 			}
 		}
 
-		
+
 		// Load JS
 		$js_vars['layouts_js'] = $layouts_js;
 		$js_vars['columns'] = intval($columns);
 		$js_vars['layouts_url'] = $layouts_url;
 		$js_vars['group_id'] = $group_id;
 		$js_vars['layout_style'] = (isset($settings['layout_style']) ? $settings['layout_style'] : '');
-		
+
 		if ($this->EE3)
 		{
 			$js_view = 'layout_ee3.js';
@@ -445,10 +455,18 @@ $data .= "
 		{
 			if (defined('APP_VER') && version_compare(APP_VER, '6.0.0', '>=')) 
 			{
-				
+
+			// May cause error - No such property: 'TMPL' on ExpressionEngine\Legacy\Facade 
+			// EE_Template->fetch_and_parse()
+			// So add the library in case
+			if (!isset(ee()->TMPL)) {
+				ee()->load->library('template', NULL, 'TMPL');
+				ee()->TMPL->template = '';
+			}
+
 				ee()->load->helper('rte_helper', 'rte_helper');
 				$rteHelper = new Rte_helper();
-			
+
 				$data .= $rteHelper->getJsFromFieldToolsets($rte_fields);
 			}
 			else
@@ -470,7 +488,6 @@ $data .= "
 				}
 			}
 
-			
 		}
 
 
@@ -481,16 +498,16 @@ $data .= "
 		{
 			ee()->load->helper('wygwam_helper', 'wygwam_helper');
 			$wygwamHelper = new Wygwam_helper();
-			
+
 			$wygwamThemeUrl = $wygwamHelper->themeUrl();
 			$ckeditor = $wygwamThemeUrl.'lib/ckeditor/ckeditor.js';
 			$wygwam = $wygwamThemeUrl.'scripts/wygwam.js';
-			
+
 			$handle = '';
 			$configs = array();
 			$wygwam_init_js = '';
 			$wygwam_js = '';
-			
+
 			foreach ($wygwam_fields as $field_id => $config_id)
 			{
 				$allowed_content = '';
@@ -502,7 +519,7 @@ $data .= "
 				$handle = $wygwamHelper->getConfigJsById($config_id, $allowed_content);
 				$configs[$field_id] = $handle;
 			}
-			
+
 			$wygwam_configs_js = $wygwamHelper->getJs();
 
 			if ( ! empty($configs))
@@ -511,7 +528,7 @@ $data .= "
 					var j = document.createElement("script");
 					j.setAttribute("src","' . $ckeditor . '");
 					document.getElementsByTagName("body")[0].appendChild(j);';	
-				
+
 				foreach($configs as $field_id => $config_name)
 				{
 					// CKEditor script identifies fields by id
@@ -519,7 +536,7 @@ $data .= "
 					$wygwam_init_js .= NL.'new Wygwam("'.$field_id.'", "'.$config_name.'");'.NL;
 
 				}
-				
+
 				$wygwam_js .= '
 					/************************
 					* Category Layouts Addon
@@ -529,7 +546,7 @@ $data .= "
 						var j = document.createElement("script");
 						j.setAttribute("src","' . $wygwam . '");
 						document.getElementsByTagName("body")[0].appendChild(j);
-					
+
 						// Cat Description has XSS filtering so need to remove tab spacing
 						var waitCKEDITOR = setInterval(function() {
 							if (window.Wygwam && window.CKEDITOR) {
@@ -555,11 +572,11 @@ $data .= "
 					});
 				';
 			}
-			
+
 			$data .= $wygwam_js;
 		}
-		
-		
+
+
 		// Image size (EE5)
 		if (isset($settings['image_max_width']))
 		{
@@ -575,7 +592,7 @@ $data .= "
 				';
 			}
 		}
-		
+
 
 
 $data .= "
@@ -585,12 +602,12 @@ $data .= "
 
 		return $data;
 	}
-	
-	
+
+
 	private function get_segments($uri)
 	{
-		$return = FALSE;
-		
+		$return = array();
+
 		if (is_array($uri))
 		{
 			$uri_segments = $uri;

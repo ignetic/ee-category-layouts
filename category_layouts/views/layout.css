@@ -87,6 +87,7 @@
 .form-standard > form .category-layouts .cat-row {
 	padding: 10px 10px 30px 10px;
 	margin: 30px -1px;
+	position: static;
 }
 .form-standard > form .category-layouts.spaced .cat-row {
 	padding: 10px 5px;
@@ -240,4 +241,23 @@
 .cke_dialog .cke_dialog_contents_body td {
 	padding-left:0;
 	padding-right:0;
+}
+
+.js-nestable-categories .list-group li .cat-input input {
+	padding-right: 20px;
+}
+.js-nestable-categories .list-group li .cat-input {
+	position: relative;
+}
+.js-nestable-categories .list-group li .cat-input .fal {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	right: 20px;
+}
+
+@media (min-width: 1910px) {
+	.js-nestable-categories .list-group li .cat-input {
+		width: 500px;
+	}
 }

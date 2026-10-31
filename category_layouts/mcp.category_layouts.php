@@ -58,7 +58,6 @@ class Category_layouts_mcp {
 	 */
 	public function index()
 	{
-		
 		$group_id = ee()->input->get('group_id');
 		
 		$vars['base_url'] = $this->_base_url;
@@ -80,6 +79,7 @@ class Category_layouts_mcp {
 		{
 			$js_menus = 'menus_ee3.js';
 		}
+		$js_vars['group_id'] = $group_id; 
 		$js_vars['layouts_url'] = $this->_base_url; 
 		$js = ee()->load->view($js_menus, $js_vars, TRUE);
 		
@@ -378,6 +378,95 @@ class Category_layouts_mcp {
 		}
 		
     }
+
+    public function category_field_list($group_id = null) 
+    {
+        if (!$group_id) {
+            exit;
+        }
+
+        $fields = ee('Model')->get('CategoryField')
+            ->with('CategoryGroup')
+            ->filter('CategoryGroup.group_id', $group_id)
+            ->filter('field_type', 'text')
+            ->fields('field_id', 'field_label')
+            ->order('field_order')
+            ->all()->toArray();
+
+        $output = '';
+        if ($fields) {
+            $output = '<select id="category_field_select">';
+            $output .= '<option value=""> -- quick edit fields -- </option>';
+            foreach ($fields as $field) {
+                if (strpos($field['field_label'], '[cat_list]') === false) {
+                    $output .= '<option value="' .  $field['field_id'] . '">' . $field['field_label'] . '</option>';
+                }
+            }
+            $output .= '</select>';
+        }
+
+        echo $output;
+        exit;
+
+
+    }
+
+    public function category_field_data($group_id = null, $field_id = null) 
+    {
+        if (!$group_id || !$field_id) {
+            exit;
+        }
+
+        $field_name = 'field_id_' . $field_id;
+
+        $categories = ee('Model')->get('Category')
+            ->with('CategoryGroup')
+            ->filter('CategoryGroup.group_id', $group_id)
+            ->fields($field_name)
+            ->all()->toArray();
+
+        $output = [];
+
+        foreach ($categories as $cat) {
+            if (isset($cat[$field_name])) {
+                $output[$cat['cat_id']] = $cat[$field_name];
+            }
+        }
+
+        echo json_encode($output);
+        exit;
+    }
+
+
+    public function save_category_field_data() 
+    {
+        $cat_id = ee()->input->post('cat_id');
+        $field_id = ee()->input->post('field_id');
+        $content = ee()->input->post('content');
+
+        if (!$cat_id || !$field_id) {
+            echo json_encode(['failed']);
+            exit;
+        }
+
+        $field_name = 'field_id_' . $field_id;
+
+        $category = ee('Model')->get('Category', $cat_id)
+            ->fields($field_name)
+            ->first();
+
+        if ($category) {
+            $category->$field_name = $content;
+            $category->save();
+            echo json_encode(['success']);
+        } else {
+            echo json_encode(['failed']);
+        }
+
+        exit;
+    }
+
+
 
 	/**
 	 * generateSidebar

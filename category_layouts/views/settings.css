@@ -122,8 +122,9 @@
 	margin: 0 0 10px 0;
 	font-size: 1.2em;
 	background-position: top left; 
-	border: 1px solid #008da7;
-	background: #008da7;
+	border: 1px solid var(--ee-button-primary-bg, #008da7);
+	/*background: #008da7;*/
+	background: var(--ee-button-primary-bg, #008da7);
 	font-weight: normal;
 	color: #ffffff;
 			

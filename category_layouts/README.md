@@ -50,6 +50,18 @@ The available field types are:
 
 ## Changelog ##
 
+1.8
+- Added quick edit fields feature to category listing page
+
+1.7.4
+- Removed unsetting of $_SESSION in cp_js_end which caused ussue with cp_css_end
+
+1.7.3
+- RedactorX Compatibility
+
+1.7.1
+- PHP 8.1 Fixes
+
 1.7
 - EE7 Compatibility
 
