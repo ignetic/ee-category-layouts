@@ -465,6 +465,41 @@ class Category_layouts_mcp {
     }
 
     /**
+     * What the category list needs to open EE's file picker: asked for only when "Category image"
+     * is chosen, so it runs as a normal CP request with everything loaded
+     */
+    public function file_picker()
+    {
+        if (!$this->hasPermission('can_edit_categories')) {
+            exit;
+        }
+
+        $dir = 'all';
+        $destinations = ee('Model')->get('UploadDestination')
+            ->filter('site_id', ee()->config->item('site_id'))
+            ->filter('module_id', 0)
+            ->all();
+        foreach ($destinations as $destination) {
+            if (strcasecmp(trim($destination->name), 'Category Images') === 0) {
+                $dir = $destination->id;
+            }
+        }
+
+        echo json_encode([
+            'url' => ee('CP/URL')->make('addons/settings/filepicker/modal', [
+                'requested_directory' => $dir,
+                'field_upload_locations' => $dir,
+                'type' => 'all',
+                'hasFilters' => 1,
+                'hasUpload' => 1,
+            ])->compile(),
+            'modal' => ee('View')->make('ee:_shared/modal')->render(['name' => 'modal-file', 'contents' => '']),
+            'script' => URL_THEMES_GLOBAL_ASSET . 'javascript/' . PATH_JS . '/cp/files/picker.js',
+        ]);
+        exit;
+    }
+
+    /**
      * Each category's image in a group: its stored value and a thumbnail, keyed by cat_id
      */
     public function category_image_data($group_id = null)

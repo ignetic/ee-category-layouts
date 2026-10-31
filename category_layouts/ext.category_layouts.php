@@ -169,12 +169,6 @@ class Category_layouts_ext {
 				$_SESSION['category_layouts']['uri'] = $segments['uri'];
 			}
 
-			// The category list's quick edit images use EE's file picker
-			if (ee()->uri->segment(2) === 'categories' && ee()->uri->segment(3) === 'group' && ! ee()->input->is_ajax_request())
-			{
-				$this->load_file_picker();
-			}
-
 //			session_write_close();
 
 		}
@@ -182,29 +176,6 @@ class Category_layouts_ext {
 		return;
 	}
 
-
-	/**
-	 * The file picker's modal and scripts for this page, opening on the category images folder
-	 *
-	 * @return	void
-	 */
-	private function load_file_picker()
-	{
-		$dir = 'all';
-		foreach (ee('Model')->get('UploadDestination')->filter('site_id', ee()->config->item('site_id'))->filter('module_id', 0)->all() as $destination)
-		{
-			if (strcasecmp(trim($destination->name), 'Category Images') === 0)
-			{
-				$dir = $destination->id;
-			}
-		}
-
-		$picker = ee('CP/FilePicker')->make($dir);
-		$picker->getLink()->render(); // loads the drag and drop assets the picker needs
-		$url = $picker->getUrl();
-		$url->addQueryStringVariables(array('type' => 'all', 'hasFilters' => true, 'hasUpload' => true));
-		ee()->javascript->set_global('category_layouts.picker_url', $url->compile());
-	}
 
 	/**
 	 * Hook: cp_css_end

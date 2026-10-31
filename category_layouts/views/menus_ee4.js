@@ -51,7 +51,7 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 	};
 
 	var clearInputs = function() {
-		rows().find('.cat-input').remove();
+		$('.cat-input').remove();
 	};
 
 	// Text fields and dropdowns: a control and a Save button in each row
@@ -88,8 +88,23 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 		});
 	};
 
+	// EE's file picker isn't on this page, so its modal and script are added when first needed
+	var loadPicker = function() {
+		return $.getJSON(layouts_url + '/file_picker').then(function(picker) {
+			if (!$('.modal-file').length) {
+				$('body').append(picker.modal);
+			}
+			if ($.fn.FilePicker) {
+				return picker;
+			}
+			return $.ajax({ url: picker.script, dataType: 'script', cache: true }).then(function() {
+				return picker;
+			});
+		});
+	};
+
 	// Category images: a thumbnail, or "No image", with Choose and Remove
-	var editImages = function() {
+	var editImages = function(picker) {
 		$.get(layouts_url + '/category_image_data/' + group_id, function(data) {
 			var categories = JSON.parse(data);
 
@@ -116,7 +131,7 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 					postSave('save_category_image', { cat_id: cat_id, file_id: '' }, $row, function() { show('', false); });
 				});
 
-				var $choose = $('<a class="m-link filepicker button button--small button--default" rel="modal-file">Choose</a>').attr('href', EE.category_layouts.picker_url);
+				var $choose = $('<a class="m-link filepicker button button--small button--default" rel="modal-file">Choose</a>').attr('href', picker.url);
 				$choose.FilePicker({
 					callback: function(file, picker) {
 						picker.modal.find('.m-close').click();
@@ -143,9 +158,9 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 			clearInputs();
 
 			if (field_id === 'cat_image') {
-				if (window.EE && EE.category_layouts && $.fn.FilePicker) {
-					editImages();
-				}
+				loadPicker().done(editImages).fail(function() {
+					$select.after($('<span class="cat-input"></span>').text('The file picker could not be loaded.'));
+				});
 			} else if (field_id) {
 				editField(field_id, options);
 			}
