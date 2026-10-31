@@ -30,6 +30,13 @@ if (/\/cp\/categories\/group/.test(window.location.href)
 if (/\/cp\/categories\/group/.test(window.location.href)) {
 	var group_id = '<?= $group_id ?>';
 
+	// Narrow screens: the controls drop onto their own line under the category's name
+	$('head').append('<style>@media (max-width: 900px) {'
+		+ '.js-nestable-categories .list-item:has(> .cat-input) { flex-wrap: wrap; }'
+		+ '.js-nestable-categories .list-item > .cat-input { order: 10; flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 0; padding-left: 8px; }'
+		+ '.js-nestable-categories .list-item > .cat-input input[type="text"], .js-nestable-categories .list-item > .cat-input select { flex: 1 1 140px; min-width: 0; }'
+		+ '}</style>');
+
 	var saved = function($row, ok) {
 		$row.find('.cat-input-status').remove();
 		$row.find('> .list-item .cat-input').append($('<span class="cat-input-status"></span>').text(ok ? 'Saved' : 'Not saved').css({ marginLeft: '8px', color: ok ? '' : '#c00' }));
