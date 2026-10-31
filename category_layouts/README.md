@@ -86,3 +86,8 @@ The available field types are:
 - Enabled Max Image Size on EE5 to display larger image 
 
 
+
+1.9
+- Quick edit on the category list: category images, with thumbnails and EE's file picker
+- Quick edit: dropdown (select) fields
+- Quick edit saves check permissions, the field's group and the file; values can be cleared; failures are shown

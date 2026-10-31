@@ -30,65 +30,127 @@ if (/\/cp\/categories\/group/.test(window.location.href)
 if (/\/cp\/categories\/group/.test(window.location.href)) {
 	var group_id = '<?= $group_id ?>';
 
+	var saved = function($row, ok) {
+		$row.find('.cat-input-status').remove();
+		$row.find('> .list-item .cat-input').append($('<span class="cat-input-status"></span>').text(ok ? 'Saved' : 'Not saved').css({ marginLeft: '8px', color: ok ? '' : '#c00' }));
+	};
+
+	var postSave = function(action, data, $row, done) {
+		$.post(layouts_url + '/' + action, data)
+			.done(function(result) {
+				var ok = false;
+				try { ok = JSON.parse(result)[0] === 'success'; } catch (e) { ok = result && result[0] === 'success'; }
+				saved($row, ok);
+				if (ok && done) done();
+			})
+			.fail(function() { saved($row, false); });
+	};
+
+	var rows = function() {
+		return $('.js-nestable-categories .list-group li');
+	};
+
+	var clearInputs = function() {
+		rows().find('.cat-input').remove();
+	};
+
+	// Text fields and dropdowns: a control and a Save button in each row
+	var editField = function(field_id, options) {
+		$.get(layouts_url + '/category_field_data/' + group_id + '/' + field_id, function(data) {
+			var categories = JSON.parse(data);
+
+			rows().each(function() {
+				var $row = $(this);
+				var cat_id = $row.data('id');
+				var content = categories[cat_id] || '';
+				var $control;
+
+				if (options) {
+					$control = $('<select></select>');
+					$.each(options, function(value, label) {
+						$control.append($('<option></option>').val(value).text(label));
+					});
+				} else {
+					$control = $('<input type="text" class="cat-input-field">');
+				}
+				$control.val(content);
+
+				var $save = $('<a href="#" class="button button--small button--primary">Save</a>').hide();
+				$control.on('keyup change', function() { $save.show(); });
+				$save.on('click', function(e) {
+					e.preventDefault();
+					postSave('save_category_field_data', { cat_id: cat_id, field_id: field_id, content: $control.val() }, $row, function() { $save.hide(); });
+				});
+
+				$('<div class="list-item__content-right cat-input"></div>').append($control, ' ', $save)
+					.insertAfter($row.find('> .list-item .list-item__content').first());
+			});
+		});
+	};
+
+	// Category images: a thumbnail, or "No image", with Choose and Remove
+	var editImages = function() {
+		$.get(layouts_url + '/category_image_data/' + group_id, function(data) {
+			var categories = JSON.parse(data);
+
+			rows().each(function() {
+				var $row = $(this);
+				var cat_id = $row.data('id');
+				var image = categories[cat_id] || { set: false, thumb: '' };
+				var $preview = $('<span class="cat-input-image"></span>').css({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', marginRight: '8px', verticalAlign: 'middle', fontSize: '11px', textAlign: 'center' });
+				var $remove = $('<a href="#" class="button button--small button--default">Remove</a>');
+
+				var show = function(thumb, isSet) {
+					$preview.empty();
+					if (isSet && thumb) {
+						$preview.append($('<img alt="">').attr('src', thumb).css({ maxWidth: '100%', maxHeight: '100%' }));
+					} else {
+						$preview.text(isSet ? 'Image' : 'No image');
+					}
+					$remove.toggle(isSet);
+				};
+				show(image.thumb, image.set);
+
+				$remove.on('click', function(e) {
+					e.preventDefault();
+					postSave('save_category_image', { cat_id: cat_id, file_id: '' }, $row, function() { show('', false); });
+				});
+
+				var $choose = $('<a class="m-link filepicker button button--small button--default" rel="modal-file">Choose</a>').attr('href', EE.category_layouts.picker_url);
+				$choose.FilePicker({
+					callback: function(file, picker) {
+						picker.modal.find('.m-close').click();
+						postSave('save_category_image', { cat_id: cat_id, file_id: file.file_id }, $row, function() {
+							show(file.thumb_path || file.path, true);
+						});
+					}
+				});
+
+				$('<div class="list-item__content-right cat-input"></div>').append($preview, $choose, ' ', $remove)
+					.insertAfter($row.find('> .list-item .list-item__content').first());
+			});
+		});
+	};
+
 	$.get( layouts_url+'/category_field_list/'+group_id, function( menu_data ) {
 
-		$select = $(menu_data);
+		var $select = $(menu_data);
 
 		$select.on('change' , function() {
 			var field_id = $(this).val();
+			var options = $(this).find('option:selected').data('options');
 
-			if (!field_id) {
-				$('.js-nestable-categories .list-group li .cat-input').remove();
-				return false;
+			clearInputs();
+
+			if (field_id === 'cat_image') {
+				if (window.EE && EE.category_layouts && $.fn.FilePicker) {
+					editImages();
+				}
+			} else if (field_id) {
+				editField(field_id, options);
 			}
-
-			$.get( layouts_url+'/category_field_data/'+group_id+'/'+field_id, function( data ) {
-
-				var categories = JSON.parse(data);
-
-				$('.js-nestable-categories .list-group li').each(function() {
-
-					var cat_id = $(this).data('id');
-					var content = categories[cat_id] || '';
-					var $input = $(this).find('> .list-item .cat-input input');
-
-					if ($input.length) {
-						$input.val(content).attr('data-field-id', field_id).data('field-id', field_id);
-					} else {
-						input = '<div class="list-item__content-right cat-input"><input type="text" value="' + content + '" data-field-id="' + field_id + '" class="cat-input"><i class="button button--action button--small fal fa-check hidden"></i></div>';
-						$(this).find('> .list-item .list-item__content').after(input);
-					}
-
-					$(this).find('.cat-input .button').hide();
-				});
-
-				$('.js-nestable-categories .list-group li .cat-input input').on('keyup change', function() {
-					if ($(this).val() !== '') {
-						$(this).next('.button').show();
-					}
-				});
-
-				$('.js-nestable-categories .list-group li .cat-input .button').on('click', function() {
-
-					var $this = $(this);
-					var $input = $(this).prev('input');
-					var cat_id = $(this).closest('li').data('id');
-					var field_id = $input.data('field-id');
-					var content = $input.val();
-
-					$.post( layouts_url+'/save_category_field_data', { cat_id: cat_id, field_id: field_id, content: content }, function( update_data ) {
-						console.log(update_data);
-						
-						$this.hide();
-					});
-
-				});
-
-			});
-
 		});
 
-		//$select.appendTo('.panel-heading .title-bar__title');
 		$('.panel-heading .title-bar__title').after($select);
 	});
 

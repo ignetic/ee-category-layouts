@@ -379,41 +379,43 @@ class Category_layouts_mcp {
 		
     }
 
-    public function category_field_list($group_id = null) 
+    public function category_field_list($group_id = null)
     {
-        if (!$group_id) {
+        if (!ctype_digit((string) $group_id) || !$this->hasPermission('can_edit_categories')) {
             exit;
         }
 
         $fields = ee('Model')->get('CategoryField')
             ->with('CategoryGroup')
             ->filter('CategoryGroup.group_id', $group_id)
-            ->filter('field_type', 'text')
-            ->fields('field_id', 'field_label')
+            ->filter('field_type', 'IN', ['text', 'select'])
             ->order('field_order')
-            ->all()->toArray();
+            ->all();
 
-        $output = '';
-        if ($fields) {
-            $output = '<select id="category_field_select">';
-            $output .= '<option value=""> -- quick edit fields -- </option>';
-            foreach ($fields as $field) {
-                if (strpos($field['field_label'], '[cat_list]') === false) {
-                    $output .= '<option value="' .  $field['field_id'] . '">' . $field['field_label'] . '</option>';
-                }
+        $output = '<select id="category_field_select">';
+        $output .= '<option value=""> -- quick edit fields -- </option>';
+        $output .= '<option value="cat_image">Category image</option>';
+        foreach ($fields as $field) {
+            if (strpos($field->field_label, '[cat_list]') !== false) {
+                continue;
             }
-            $output .= '</select>';
+            $attrs = '';
+            if ($field->field_type === 'select') {
+                $settings = $field->field_settings;
+                $pairs = isset($settings['value_label_pairs']) ? $settings['value_label_pairs'] : [];
+                $attrs = ' data-options="' . htmlspecialchars(json_encode((object) $pairs), ENT_QUOTES) . '"';
+            }
+            $output .= '<option value="' . (int) $field->field_id . '"' . $attrs . '>' . htmlspecialchars($field->field_label, ENT_QUOTES) . '</option>';
         }
+        $output .= '</select>';
 
         echo $output;
         exit;
-
-
     }
 
-    public function category_field_data($group_id = null, $field_id = null) 
+    public function category_field_data($group_id = null, $field_id = null)
     {
-        if (!$group_id || !$field_id) {
+        if (!ctype_digit((string) $group_id) || !ctype_digit((string) $field_id) || !$this->hasPermission('can_edit_categories')) {
             exit;
         }
 
@@ -437,32 +439,113 @@ class Category_layouts_mcp {
         exit;
     }
 
-
-    public function save_category_field_data() 
+    public function save_category_field_data()
     {
         $cat_id = ee()->input->post('cat_id');
         $field_id = ee()->input->post('field_id');
         $content = ee()->input->post('content');
 
-        if (!$cat_id || !$field_id) {
-            echo json_encode(['failed']);
-            exit;
+        if (!ctype_digit((string) $cat_id) || !ctype_digit((string) $field_id) || !$this->hasPermission('can_edit_categories')) {
+            $this->respond(false);
         }
 
         $field_name = 'field_id_' . $field_id;
 
-        $category = ee('Model')->get('Category', $cat_id)
-            ->fields($field_name)
-            ->first();
+        $category = ee('Model')->get('Category', $cat_id)->first();
+        $field = ee('Model')->get('CategoryField', $field_id)->first();
 
-        if ($category) {
-            $category->$field_name = $content;
-            $category->save();
-            echo json_encode(['success']);
-        } else {
-            echo json_encode(['failed']);
+        // Only a text or select field of this category's own group
+        if (!$category || !$field || $field->group_id != $category->group_id || !in_array($field->field_type, ['text', 'select'])) {
+            $this->respond(false);
         }
 
+        $category->$field_name = $content;
+        $category->save();
+        $this->respond(true);
+    }
+
+    /**
+     * Each category's image in a group: its stored value and a thumbnail, keyed by cat_id
+     */
+    public function category_image_data($group_id = null)
+    {
+        if (!ctype_digit((string) $group_id) || !$this->hasPermission('can_edit_categories')) {
+            exit;
+        }
+
+        $categories = ee('Model')->get('Category')
+            ->filter('group_id', $group_id)
+            ->fields('cat_id', 'cat_image')
+            ->all();
+
+        $ids = [];
+        foreach ($categories as $category) {
+            if ($id = $this->fileIdOf($category->cat_image)) {
+                $ids[] = $id;
+            }
+        }
+
+        $thumbs = [];
+        if ($ids) {
+            foreach (ee('Model')->get('File', array_unique($ids))->all() as $file) {
+                $thumbs[$file->file_id] = $file->getAbsoluteThumbnailURL();
+            }
+        }
+
+        ee()->load->library('file_field');
+
+        $output = [];
+        foreach ($categories as $category) {
+            $value = (string) $category->cat_image;
+            $id = $this->fileIdOf($value);
+            $output[$category->cat_id] = [
+                'set' => $value !== '' && $value !== '0',
+                'thumb' => $id && isset($thumbs[$id]) ? $thumbs[$id] : ($value ? ee()->file_field->parse_string($value) : ''),
+            ];
+        }
+
+        echo json_encode($output);
+        exit;
+    }
+
+    /**
+     * Sets a category's image to a file (file_id), or clears it (empty file_id)
+     */
+    public function save_category_image()
+    {
+        $cat_id = ee()->input->post('cat_id');
+        $file_id = (string) ee()->input->post('file_id');
+
+        if (!ctype_digit((string) $cat_id) || !$this->hasPermission('can_edit_categories')) {
+            $this->respond(false);
+        }
+
+        $category = ee('Model')->get('Category', $cat_id)->first();
+        if (!$category) {
+            $this->respond(false);
+        }
+
+        if ($file_id === '') {
+            $category->cat_image = '';
+        } else {
+            if (!ctype_digit($file_id) || !ee('Model')->get('File', $file_id)->first()) {
+                $this->respond(false);
+            }
+            $category->cat_image = '{file:' . $file_id . ':url}';
+        }
+
+        $category->save();
+        $this->respond(true);
+    }
+
+    private function fileIdOf($value)
+    {
+        return preg_match('/^\{file:(\d+):url\}$/', (string) $value, $match) ? (int) $match[1] : 0;
+    }
+
+    private function respond($ok)
+    {
+        echo json_encode([$ok ? 'success' : 'failed']);
         exit;
     }
 
