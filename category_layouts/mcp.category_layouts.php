@@ -504,6 +504,7 @@ class Category_layouts_mcp {
             'globals' => [
                 'lang' => isset($globals['lang']) ? $globals['lang'] : [],
                 'dragAndDrop' => isset($globals['dragAndDrop']) ? $globals['dragAndDrop'] : [],
+                'fileManager' => ['fileDirectory' => ['createUrl' => ee('CP/URL')->make('files/uploads/create')->compile()]],
             ],
             'scripts' => [
                 $base . 'fields/file/file_field_drag_and_drop.js',
