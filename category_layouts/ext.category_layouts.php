@@ -25,7 +25,6 @@ class Category_layouts_ext {
 	public $docs_url       = '';
 
 	private $module_name = CATEGORY_LAYOUTS_CLASS_NAME;
-	private $EE3 = FALSE;
 	
 	/**
 	 * Extension hooks
@@ -49,15 +48,7 @@ class Category_layouts_ext {
 	{
 		$this->settings = $settings;
 		
-		if (defined('APP_VER') && version_compare(APP_VER, '4.0.0', '<'))
-		{
-			$this->EE3 = TRUE;
-		}
-		
-		if ($this->EE3)
-		{
-			$this->allowed_segments = array('edit-cat','create-cat');
-		}
+
 		
 	}
 
@@ -68,10 +59,7 @@ class Category_layouts_ext {
 	 */
 	function activate_extension()
 	{
-		if (version_compare(APP_VER, '3.0', '<'))
-		{
-			return; // Need v3 or above
-		}
+
 
 		foreach ($this->hooks AS $hook)
 		{
@@ -240,7 +228,7 @@ class Category_layouts_ext {
 		$group_id = $page['group_id'];
 		$uri = $page['uri'];
 
-		if ( ! $group_id && ! $this->EE3)
+		if ( ! $group_id)
 		{
 			return $data;
 		}
@@ -256,10 +244,7 @@ class Category_layouts_ext {
 		if ($segments = $this->get_segments($uri))
 		{
 			$js_menus = 'menus_ee4.js';
-			if (version_compare(APP_VER, '4', '<'))
-			{
-				$js_menus = 'menus_ee3.js';
-			}
+
 
 			$data .= ee()->load->view($js_menus, $js_vars, TRUE);
 
@@ -372,14 +357,8 @@ class Category_layouts_ext {
 		$js_vars['group_id'] = $group_id;
 		$js_vars['layout_style'] = (isset($settings['layout_style']) ? preg_replace('/[^\w -]/', '', $settings['layout_style']) : '');
 
-		if ($this->EE3)
-		{
-			$js_view = 'layout_ee3.js';
-		}
-		else
-		{
-			$js_view = 'layout_ee4.js';
-		}
+		$js_view = 'layout_ee4.js';
+	
 
 $data .= "
 /**********************************
@@ -396,40 +375,19 @@ $data .= "
 		// -------------------------------------------
 		if ( ! empty($rte_fields))
 		{
-			if (defined('APP_VER') && version_compare(APP_VER, '6.0.0', '>=')) 
-			{
+		// May cause error - No such property: 'TMPL' on ExpressionEngine\Legacy\Facade 
+		// EE_Template->fetch_and_parse()
+		// So add the library in case
+		if (!isset(ee()->TMPL)) {
+			ee()->load->library('template', NULL, 'TMPL');
+			ee()->TMPL->template = '';
+		}
 
-			// May cause error - No such property: 'TMPL' on ExpressionEngine\Legacy\Facade 
-			// EE_Template->fetch_and_parse()
-			// So add the library in case
-			if (!isset(ee()->TMPL)) {
-				ee()->load->library('template', NULL, 'TMPL');
-				ee()->TMPL->template = '';
-			}
+			ee()->load->helper('rte_helper', 'rte_helper');
+			$rteHelper = new Rte_helper();
 
-				ee()->load->helper('rte_helper', 'rte_helper');
-				$rteHelper = new Rte_helper();
-
-				$data .= $rteHelper->getJsFromFieldToolsets($rte_fields);
-			}
-			else
-			{
-				ee()->load->add_package_path(SYSPATH.'ee/EllisLab/Addons/rte/');
-				ee()->load->library('rte_lib');
-
-				foreach($rte_fields as $field_id => $config_id)
-				{
-					// Dynamically loading wygwam scripts disrupts the RTE display, so let's delay it...
-					if ( ! empty($wygwam_fields))
-					{
-						$delayed_rte .= ee()->rte_lib->build_js($config_id, 'textarea[name='.$field_id.']', NULL, FALSE);
-					}
-					else
-					{
-						$data .= ee()->rte_lib->build_js($config_id, 'textarea[name='.$field_id.']', NULL, FALSE);
-					}
-				}
-			}
+			$data .= $rteHelper->getJsFromFieldToolsets($rte_fields);
+		
 
 		}
 
@@ -590,36 +548,18 @@ $data .= "
 		$uri_segments = array_pad($uri_segments, 5, FALSE);
 		$uri_segments = array_combine(range(1, count($uri_segments)), array_values($uri_segments));
 
-		if ($this->EE3)
+		if ($uri_segments[1] == 'cp' && $uri_segments[2] == 'categories' && (in_array($uri_segments[3], $this->allowed_segments)) )
 		{
-
-			//if ($uri_segments[1] == 'cp' && $uri_segments[2] == 'channels' && $uri_segments[3] == 'cat' && (in_array($uri_segments[4], $this->allowed_segments)) )
-			if ($uri_segments[1] == 'cp' && $uri_segments[2] == 'channels' && $uri_segments[3] == 'cat')
+			$return['uri'] = implode('/', $uri_segments);
+			$return['group_id'] = $uri_segments[4];
+			$return['segments'] = $uri_segments;
+			$return['in_editor'] = FALSE;
+			if ($uri_segments[3] == 'edit' || $uri_segments[3] == 'create')
 			{
-				$return['uri'] = implode('/', $uri_segments);
-				$return['group_id'] = $uri_segments[5];
-				$return['segments'] = $uri_segments;
-				$return['in_editor'] = FALSE;
-				if ($uri_segments[4] == 'edit-cat' || $uri_segments == 'create-cat')
-				{
-					$return['in_editor'] = TRUE;
-				}
+				$return['in_editor'] = TRUE;
 			}
 		}
-		else
-		{
-			if ($uri_segments[1] == 'cp' && $uri_segments[2] == 'categories' && (in_array($uri_segments[3], $this->allowed_segments)) )
-			{
-				$return['uri'] = implode('/', $uri_segments);
-				$return['group_id'] = $uri_segments[4];
-				$return['segments'] = $uri_segments;
-				$return['in_editor'] = FALSE;
-				if ($uri_segments[3] == 'edit' || $uri_segments[3] == 'create')
-				{
-					$return['in_editor'] = TRUE;
-				}
-			}
-		}
+	
 
 		return $return;
 	}

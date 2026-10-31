@@ -1,7 +1,7 @@
 Category Layouts
 ====================
 
-ExpressionEngine versions 3, 4 and 5
+ExpressionEngine 7
 
 Create layouts for the custom fields within the admin category pages with drag and drop to create the layout.
 
@@ -98,3 +98,5 @@ The available field types are:
 
 1.10
 - No PHP session: the category page comes from the request, so tabs don't mix and control panel requests no longer queue behind this add-on
+
+1.10 also drops the code for ExpressionEngine 3 to 5. Use release 1.9.1 for those versions.

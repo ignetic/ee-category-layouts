@@ -19,7 +19,6 @@ class Category_layouts_mcp {
 	private $site_id = 1;
 	private $_form_url;
 	private $_base_url;
-	private $EE3 = FALSE;
 
 	private $default_settings = array(
 		'site_id' => 1,
@@ -44,11 +43,6 @@ class Category_layouts_mcp {
 		$this->_form_url = ee('CP/URL', 'addons/settings/'.$this->module_name); 
 		$this->_base_url = ee('CP/URL', 'addons/settings/'.$this->module_name); 
 
-		if (defined('APP_VER') && version_compare(APP_VER, '4.0.0', '<'))
-		{
-			$this->EE3 = TRUE;
-		}
-
 	}
 
 	/**
@@ -72,22 +66,13 @@ class Category_layouts_mcp {
 		$vars['base_url'] = $this->_base_url;
 		$vars['form_url'] = $this->_form_url.AMP.'method=save_settings'.AMP.'group_id='.$group_id;
 		
-		if ($this->EE3)
-		{
-			$vars['cat_managment_url'] = ee('CP/URL', 'channels/cat');
-		}
-		else
-		{
-			$vars['cat_managment_url'] = ee('CP/URL', 'categories');
-		}
+		$vars['cat_managment_url'] = ee('CP/URL', 'categories');
+	
 		
 		// Menus js
 		$js_vars = array();
 		$js_menus = 'menus_ee4.js';
-		if ($this->EE3)
-		{
-			$js_menus = 'menus_ee3.js';
-		}
+
 		$js_vars['group_id'] = $group_id; 
 		$js_vars['layouts_url'] = $this->_base_url; 
 		$js = ee()->load->view($js_menus, $js_vars, TRUE);
@@ -128,17 +113,8 @@ class Category_layouts_mcp {
 
 		if ($rteInstalled && ee()->db->table_exists('rte_toolsets'))
 		{
-			if (defined('APP_VER') && version_compare(APP_VER, '6.0.0', '>=')) 
-			{
-				$rte_configs = ee('Model')->get('rte:Toolset')->all()->toArray();
-			}
-			else
-			{
-				//ee()->load->model('rte_toolset_model');
-				//$rte_configs = ee()->rte_toolset_model->get_toolset_list();
-				$rte_configs = ee()->db->select('toolset_id, name')
-					->get('rte_toolsets')->result_array();
-			}
+			$rte_configs = ee('Model')->get('rte:Toolset')->all()->toArray();
+		
 			
 			foreach ($rte_configs as $row)
 			{
@@ -212,10 +188,7 @@ class Category_layouts_mcp {
 
 		// Vars
 		$cat_group_link = 'categories/group/';
-		if ($this->EE3)
-		{
-			$cat_group_link = 'channels/cat/cat-list/';
-		}
+
 		
 		$vars['cat_group_link'] = ee('CP/URL')->make($cat_group_link . $group_id);
 		$vars['editor_select'] = $editor_select;
@@ -629,10 +602,7 @@ class Category_layouts_mcp {
 	protected function generateSidebar($active = NULL)
 	{
 		$edit_link = 'categories/groups/edit/';
-		if ($this->EE3)
-		{
-			$edit_link = 'channels/cat/field/';
-		}
+
 		
 		ee()->javascript->set_global(
 			'sets.importUrl',
@@ -704,14 +674,8 @@ class Category_layouts_mcp {
 	private function hasPermission() 
 	{
 		$which = func_get_args();
-		if (defined('APP_VER') && version_compare(APP_VER, '6.0.0', '>='))
-		{
-			return ee('Permission')->hasAll($which);
-		}
-		else
-		{
-			return ee()->cp->allowed_group($which);
-		}
+		return ee('Permission')->hasAll($which);
+	
 	}
 }
 
