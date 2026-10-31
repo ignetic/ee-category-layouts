@@ -109,10 +109,18 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 	// EE's picker.js still looks for the old .filter-bar (as of EE 7.5.28), so its filters would
 	// leave the modal and its search does nothing. These load them inside the modal instead.
 	var bindPickerFilters = function() {
+		var pending = null;
 		var reload = function(from, url) {
-			$(from).closest('.modal-file').find('div.box').first().load(url, function() {
+			var $box = $(from).closest('.modal-file').find('div.box').first();
+			// Only the latest search or filter counts: an earlier reply must not replace it
+			if (pending) {
+				pending.abort();
+			}
+			pending = $.get(url).done(function(html) {
+				pending = null;
+				$box.html(html);
 				// An empty result shows EE's upload box, which only draws itself when told to
-				FileField.renderFields(this);
+				FileField.renderFields($box);
 			});
 		};
 		$('.modal-file')
