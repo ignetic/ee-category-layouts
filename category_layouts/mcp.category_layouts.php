@@ -491,7 +491,27 @@ class Category_layouts_mcp {
             }
         }
 
+        // The picker's search and upload controls use EE's drag and drop field, normally loaded
+        // with the page. Its settings and language strings go to the browser with its scripts.
+        ee()->load->library('file_field');
+        ee()->lang->loadfile('fieldtypes');
+        ee()->file_field->loadDragAndDropAssets();
+        $globals = ee()->javascript->global_vars;
+
+        $base = URL_THEMES_GLOBAL_ASSET . 'javascript/' . PATH_JS . '/';
+
         echo json_encode([
+            'globals' => [
+                'lang' => isset($globals['lang']) ? $globals['lang'] : [],
+                'dragAndDrop' => isset($globals['dragAndDrop']) ? $globals['dragAndDrop'] : [],
+            ],
+            'scripts' => [
+                $base . 'fields/file/file_field_drag_and_drop.js',
+                $base . 'fields/file/concurrency_queue.js',
+                $base . 'fields/file/file_upload_progress_table.js',
+                $base . 'fields/file/drag_and_drop_upload.js',
+                $base . 'cp/files/picker.js',
+            ],
             'url' => ee('CP/URL')->make('addons/settings/filepicker/modal', [
                 'requested_directory' => $dir,
                 'field_upload_locations' => $dir,
@@ -500,7 +520,6 @@ class Category_layouts_mcp {
                 'hasUpload' => 1,
             ])->compile(),
             'modal' => ee('View')->make('ee:_shared/modal')->render(['name' => 'modal-file', 'contents' => '']),
-            'script' => URL_THEMES_GLOBAL_ASSET . 'javascript/' . PATH_JS . '/cp/files/picker.js',
         ]);
         exit;
     }

@@ -88,19 +88,32 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 		});
 	};
 
-	// EE's file picker isn't on this page, so its modal and script are added when first needed
+	// EE's file picker isn't on this page, so its modal, settings and scripts are added when first needed
+	var loadScript = function(src) {
+		var loaded = $.Deferred();
+		var script = document.createElement('script');
+		script.src = src;
+		script.onload = function() { loaded.resolve(); };
+		script.onerror = function() { loaded.reject(); };
+		document.head.appendChild(script);
+		return loaded.promise();
+	};
+
+	var pickerReady = null;
 	var loadPicker = function() {
-		return $.getJSON(layouts_url + '/file_picker').then(function(picker) {
+		pickerReady = pickerReady || $.getJSON(layouts_url + '/file_picker').then(function(picker) {
 			if (!$('.modal-file').length) {
 				$('body').append(picker.modal);
 			}
-			if ($.fn.FilePicker) {
-				return picker;
-			}
-			return $.ajax({ url: picker.script, dataType: 'script', cache: true }).then(function() {
+			$.extend(true, EE, picker.globals);
+			// In order: each script relies on the one before
+			return picker.scripts.reduce(function(chain, src) {
+				return chain.then(function() { return loadScript(src); });
+			}, $.Deferred().resolve().promise()).then(function() {
 				return picker;
 			});
 		});
+		return pickerReady;
 	};
 
 	// Category images: a thumbnail, or "No image", with Choose and Remove
