@@ -95,3 +95,6 @@ The available field types are:
 1.9.1
 - Layout pages check category edit permission; saving and removing respect the site
 - Settings and layouts are validated and escaped before reaching CSS and scripts
+
+1.10
+- No PHP session: the category page comes from the request, so tabs don't mix and control panel requests no longer queue behind this add-on

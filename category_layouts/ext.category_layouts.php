@@ -35,7 +35,6 @@ class Category_layouts_ext {
 	private $hooks = array(
 		'cp_css_end',
 		'cp_js_end',
-		'core_boot',
 	);
 	
 	private $allowed_segments = array('group','groups','edit','create');
@@ -101,18 +100,8 @@ class Category_layouts_ext {
 			return FALSE;
 		}
 
-		if (version_compare($current, '1.4.2', '<'))
-		{
-			ee()->db->insert('extensions', array(
-				'class'    => __CLASS__,
-				'method'   => 'core_boot',
-				'hook'     => 'core_boot',
-				'settings' => '',
-				'priority' => 10,
-				'version'  => $this->version,
-				'enabled'  => 'y'
-			));
-		}
+		// core_boot only passed the group to the scripts through a PHP session
+		ee()->db->delete('extensions', array('class' => __CLASS__, 'hook' => 'core_boot'));
 
 		// Update version
 		ee()->db->update('extensions', array('version' => $this->version), array('class' => __CLASS__));
@@ -149,30 +138,12 @@ class Category_layouts_ext {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Hook: core_boot
+	 * No longer used: kept so the hook row is harmless until the add-on is updated
 	 *
 	 * @return	void
 	 */
 	public function core_boot()
 	{
-		if (REQ === 'CP')
-		{
-			// Get group id from uri to use later in cp_js_end
-			if (session_id() == '')
-			{ 
-				session_start(); 
-			}
-
-			if ($segments = $this->get_segments(ee()->uri->segments))
-			{
-				$_SESSION['category_layouts']['group_id'] = $segments['group_id'];
-				$_SESSION['category_layouts']['uri'] = $segments['uri'];
-			}
-
-//			session_write_close();
-
-		}
-
 		return;
 	}
 
@@ -192,22 +163,8 @@ class Category_layouts_ext {
 			$data = ee()->extensions->last_call;
 		}
 
-		if (session_id() == '')
-		{ 
-			session_start(); 
-		}
-
-		$group_id = FALSE;
-		$uri = FALSE;
-
-		// Get group id from session then unset it so that it doesn't apply to other pages
-		if (isset($_SESSION['category_layouts']))
-		{
-			$group_id = (isset($_SESSION['category_layouts']['group_id']) ? $_SESSION['category_layouts']['group_id'] : FALSE);
-			$uri = (isset($_SESSION['category_layouts']['uri']) ? $_SESSION['category_layouts']['uri'] : FALSE);
-		}
-
-//		session_write_close();
+		$page = $this->current_page();
+		$group_id = $page['group_id'];
 
 		if ( ! $group_id)
 		{
@@ -274,28 +231,14 @@ class Category_layouts_ext {
 
 		$data = '';
 
-		if (session_id() == '')
-		{ 
-			session_start(); 
-		}
-
 		if (ee()->extensions->last_call !== FALSE)
 		{
 			$data = ee()->extensions->last_call;
 		}
 
-		$group_id = FALSE;
-		$uri = FALSE;
-
-		// Get group id from session then unset it so that it doesn't apply to other pages
-		if (isset($_SESSION['category_layouts']))
-		{
-			$group_id = (isset($_SESSION['category_layouts']['group_id']) ? $_SESSION['category_layouts']['group_id'] : FALSE);
-			$uri = (isset($_SESSION['category_layouts']['uri']) ? $_SESSION['category_layouts']['uri'] : FALSE);
-			unset($_SESSION['category_layouts']);
-		}
-
-//		session_write_close();
+		$page = $this->current_page();
+		$group_id = $page['group_id'];
+		$uri = $page['uri'];
 
 		if ( ! $group_id && ! $this->EE3)
 		{
@@ -603,6 +546,30 @@ $data .= "
 		return $data;
 	}
 
+
+	/**
+	 * The category page these scripts and styles are for. They load as separate requests, so the
+	 * page comes from the referrer: per tab, and with no PHP session holding a lock.
+	 *
+	 * @return	array	group_id and uri, FALSE when it isn't a category page
+	 */
+	private function current_page()
+	{
+		$page = array('group_id' => FALSE, 'uri' => FALSE);
+		$referrer = isset($_SERVER['HTTP_REFERER']) ? rawurldecode($_SERVER['HTTP_REFERER']) : '';
+
+		if (preg_match('#/(cp/categories/[A-Za-z0-9_/-]*)#', $referrer, $match))
+		{
+			$segments = $this->get_segments(trim($match[1], '/'));
+			if ($segments && ctype_digit((string) $segments['group_id']))
+			{
+				$page['group_id'] = $segments['group_id'];
+				$page['uri'] = $segments['uri'];
+			}
+		}
+
+		return $page;
+	}
 
 	private function get_segments($uri)
 	{
