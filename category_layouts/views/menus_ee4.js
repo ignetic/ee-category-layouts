@@ -135,6 +135,8 @@ if (/\/cp\/categories\/group/.test(window.location.href)) {
 				var $filters = $('.filter-search-bar :input[name]', this);
 				if ($filters.filter('[name="filter_by_keyword"]').length) {
 					e.preventDefault();
+					// picker.js also handles this submit, without the keyword, and reloads the full list
+					e.stopImmediatePropagation();
 					reload(this, $(this).attr('action') + '&' + $filters.serialize());
 				}
 			});
