@@ -1,7 +1,7 @@
 Category Layouts
 ====================
 
-ExpressionEngine versions 3, 4 and 5
+ExpressionEngine 7
 
 Create layouts for the custom fields within the admin category pages with drag and drop to create the layout.
 
@@ -50,6 +50,18 @@ The available field types are:
 
 ## Changelog ##
 
+1.8
+- Added quick edit fields feature to category listing page
+
+1.7.4
+- Removed unsetting of $_SESSION in cp_js_end which caused ussue with cp_css_end
+
+1.7.3
+- RedactorX Compatibility
+
+1.7.1
+- PHP 8.1 Fixes
+
 1.7
 - EE7 Compatibility
 
@@ -74,3 +86,17 @@ The available field types are:
 - Enabled Max Image Size on EE5 to display larger image 
 
 
+
+1.9
+- Quick edit on the category list: category images, with thumbnails and EE's file picker
+- Quick edit: dropdown (select) fields
+- Quick edit saves check permissions, the field's group and the file; values can be cleared; failures are shown
+
+1.9.1
+- Layout pages check category edit permission; saving and removing respect the site
+- Settings and layouts are validated and escaped before reaching CSS and scripts
+
+1.10
+- No PHP session: the category page comes from the request, so tabs don't mix and control panel requests no longer queue behind this add-on
+
+1.10 also drops the code for ExpressionEngine 3 to 5. Use release 1.9.1 for those versions.
